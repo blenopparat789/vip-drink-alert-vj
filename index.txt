@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIP Drink Alert VJ — 3-Screen 3D Motion Graphics System</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+Thai:wght@400;600;700;800;900&display=swap');
+
+    :root {
+      --bg-obsidian: #04060d;
+      --panel-bg: rgba(11, 16, 30, 0.86);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.18), transparent 42%),
+        radial-gradient(circle at 85% 16%, rgba(168, 85, 247, 0.18), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.14), transparent 45%),
+        var(--bg-obsidian);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .neon-launch-btn {
+      background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 45%, #a855f7 100%);
+      box-shadow: 0 0 28px rgba(6, 182, 212, 0.48), 0 10px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .neon-launch-btn:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.7), 0 14px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .neon-launch-btn:active {
+      transform: scale(0.98);
+    }
+
+    .gold-launch-btn {
+      background: linear-gradient(135deg, #f59e0b 0%, #facc15 48%, #ea580c 100%);
+      color: #111827;
+      box-shadow: 0 0 32px rgba(250, 204, 21, 0.5), 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .supernova-launch-btn {
+      background: linear-gradient(135deg, #ec4899 0%, #a855f7 48%, #f59e0b 100%);
+      box-shadow: 0 0 36px rgba(236, 72, 153, 0.55), 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .preset-chip, .theme-card, .fx-chip, .screen-pill {
+      transition: all 0.16s ease;
+    }
+
+    .preset-chip.active {
+      border-color: rgba(56, 189, 248, 0.85);
+      background: rgba(14, 165, 233, 0.22);
+      box-shadow: 0 0 16px rgba(14, 165, 233, 0.35);
+      color: #ffffff;
+    }
+
+    .theme-card.active {
+      border-color: rgba(250, 204, 21, 0.85);
+      background: rgba(30, 41, 59, 0.92);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.22);
+    }
+
+    .fx-chip.active {
+      border-color: rgba(244, 114, 182, 0.85);
+      background: rgba(236, 72, 153, 0.18);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(236, 72, 153, 0.28);
+    }
+
+    .screen-pill.active {
+      border-color: rgba(52, 211, 153, 0.9);
+      background: rgba(16, 185, 129, 0.22);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.32);
+    }
+
+    /* Fullscreen VFX Stage Overlay */
+    #vfxStageOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #000000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    #vfxStageOverlay.open {
+      display: flex;
+    }
+
+    #vfxCanvas, #receiverCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Dedicated Receiver Display Mode (#/screen/1, 2, 3) */
+    #receiverView {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: #000000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #receiverView.active {
+      display: flex;
+    }
+
+    .stage-hud {
+      transition: opacity 0.35s ease;
+    }
+
+    .stage-hud.idle-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toast-enter {
+      animation: toastIn 0.25s ease forwards;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- ======================================================================= -->
+  <!-- CONTROLLER DASHBOARD VIEW (#/ or default)                               -->
+  <!-- ======================================================================= -->
+  <div id="controllerView" class="max-w-6xl mx-auto px-4 py-5 sm:px-6 lg:px-8">
+    <!-- Header Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 via-fuchsia-600 to-amber-500 flex items-center justify-center shadow-lg shadow-fuchsia-500/30 shrink-0">
+          <i data-lucide="sparkles" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-black tracking-tight text-white flex flex-wrap items-center gap-2">
+            VIP DRINK ALERT <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-500/25 to-fuchsia-500/25 text-cyan-200 border border-cyan-400/35">3-SCREEN 3D VJ</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400">ควบคุมและยิงเอฟเฟกต์ 3D Motion Graphics แยกได้ 3 จอ (จอ 1, 2, 3) พร้อมลิงก์จอแสดงผลแยก</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnMasterMute" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-200 transition">
+          <i data-lucide="volume-2" class="w-4 h-4 text-cyan-400" id="iconMasterMute"></i>
+          <span id="labelMasterMute">เสียงเปิด</span>
+        </button>
+        <button id="btnToggleFullscreen" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-200 transition">
+          <i data-lucide="maximize" class="w-4 h-4 text-amber-400"></i>
+          <span class="hidden sm:inline">เต็มจอ LED</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left Column: Input, Screen Routing & Launch Controls -->
+      <section class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
+        <!-- Target Screen Routing (จอ 1, 2, 3) -->
+        <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-emerald-500/25">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <label class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+              <i data-lucide="monitor" class="w-4 h-4"></i>
+              เลือกจอที่จะยิงเอฟเฟกต์ขึ้น (เลือกได้หลายจอ)
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="chkShowOnController" type="checkbox" checked class="rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500" />
+              <span>เด้งเต็มจอบนหน้าควบคุมนี้ด้วย</span>
+            </label>
+          </div>
+          <div id="targetScreenGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" data-screen-target="1" class="screen-pill active py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-extrabold text-slate-200 flex items-center justify-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>จอ 1 (LED 1)</span>
+            </button>
+            <button type="button" data-screen-target="2" class="screen-pill py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-extrabold text-slate-200 flex items-center justify-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+              <span>จอ 2 (LED 2)</span>
+            </button>
+            <button type="button" data-screen-target="3" class="screen-pill py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-extrabold text-slate-200 flex items-center justify-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+              <span>จอ 3 (LED 3)</span>
+            </button>
+            <button type="button" id="btnSelectAllScreens" class="py-2.5 px-3 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/40 text-xs sm:text-sm font-extrabold text-indigo-200 flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              <span>ทุกจอ (1-3)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">ปุ่มลัดจำนวนยอดนิยม</label>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="chkInstantPreset" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-cyan-500 focus:ring-cyan-500" />
+              <span>กดปุ่มลัดแล้วยิงขึ้นจอทันที</span>
+            </label>
+          </div>
+          <div id="presetGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <button type="button" data-preset="5" class="preset-chip py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 font-extrabold text-sm text-slate-200 hover:border-cyan-400/60">5</button>
+            <button type="button" data-preset="10" class="preset-chip active py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 font-extrabold text-sm text-slate-200 hover:border-cyan-400/60">10</button>
+            <button type="button" data-preset="20" class="preset-chip py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 font-extrabold text-sm text-amber-300 hover:border-amber-400/60">20</button>
+            <button type="button" data-preset="30" class="preset-chip py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 font-extrabold text-sm text-amber-300 hover:border-amber-400/60">30</button>
+            <button type="button" data-preset="50" class="preset-chip py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 font-extrabold text-sm text-fuchsia-300 hover:border-fuchsia-400/60">50</button>
+            <button type="button" data-preset="100" class="preset-chip py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 font-extrabold text-sm text-fuchsia-300 hover:border-fuchsia-400/60">100</button>
+          </div>
+        </div>
+
+        <!-- Drink Number Input + Stepper -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-7">
+            <label for="inputDrinkCount" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">กรอกจำนวนตัวเลข (1 – 9999)</label>
+            <div class="flex items-center gap-2">
+              <button id="btnMinus" type="button" aria-label="ลดจำนวน" class="w-12 h-14 rounded-2xl bg-slate-900 border border-slate-700 hover:border-cyan-400 text-xl font-black text-slate-200 flex items-center justify-center transition active:scale-95">−</button>
+              <input id="inputDrinkCount" type="number" min="1" max="9999" value="10" class="w-full h-14 rounded-2xl bg-slate-950/90 border-2 border-cyan-500/40 focus:border-cyan-400 focus:outline-none text-center text-3xl sm:text-4xl font-black tracking-tight text-white" />
+              <button id="btnPlus" type="button" aria-label="เพิ่มจำนวน" class="w-12 h-14 rounded-2xl bg-slate-900 border border-slate-700 hover:border-cyan-400 text-xl font-black text-slate-200 flex items-center justify-center transition active:scale-95">+</button>
+            </div>
+          </div>
+
+          <div class="sm:col-span-5">
+            <label for="inputUnitLabel" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">ข้อความต่อท้าย</label>
+            <input id="inputUnitLabel" type="text" maxlength="16" value="DRINK" placeholder="DRINK" class="w-full h-14 px-4 rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-lg font-extrabold uppercase tracking-wider text-cyan-200 text-center" />
+          </div>
+        </div>
+
+        <!-- Optional Table / VIP Name -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="inputSubtitle" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">เลขโต๊ะ / โซน VIP (ไม่ใส่ก็ได้)</label>
+            <input id="inputSubtitle" type="text" maxlength="28" placeholder="เช่น TABLE VIP 01 หรือ ชื่อลูกค้า" class="w-full h-10 px-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-sm font-semibold text-white placeholder-slate-500" />
+          </div>
+          <div>
+            <label for="inputBrandTag" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">ชื่อร้าน / ป้ายด้านบน (ไม่ใส่ก็ได้)</label>
+            <input id="inputBrandTag" type="text" maxlength="32" placeholder="เช่น VIP SPECIAL ORDER" value="VIP SPECIAL ORDER" class="w-full h-10 px-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-sm font-semibold text-amber-200 placeholder-slate-500" />
+          </div>
+        </div>
+
+        <!-- VFX Theme Selection -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">ธีมสีและพลัง 3D</label>
+          <div id="themeSelector" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" data-theme="auto" class="theme-card active text-left p-2.5 rounded-2xl bg-slate-900/80 border border-slate-700/80">
+              <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-cyan-400 via-amber-400 to-fuchsia-500"></span>
+                อัตโนมัติ
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">อัปเกรดตามตัวเลข</div>
+            </button>
+            <button type="button" data-theme="cyber" class="theme-card text-left p-2.5 rounded-2xl bg-slate-900/80 border border-slate-700/80">
+              <div class="text-xs font-extrabold text-cyan-300 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                Cyber Cyan
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">วงแหวน 3D สายฟ้า</div>
+            </button>
+            <button type="button" data-theme="phoenix" class="theme-card text-left p-2.5 rounded-2xl bg-slate-900/80 border border-slate-700/80">
+              <div class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                Phoenix Gold
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">ปีกเพลิงทอง+เพชร</div>
+            </button>
+            <button type="button" data-theme="supernova" class="theme-card text-left p-2.5 rounded-2xl bg-slate-900/80 border border-slate-700/80">
+              <div class="text-xs font-extrabold text-fuchsia-300 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400"></span>
+                Supernova
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">ซูเปอร์โนวา+มงกุฎ</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Explosive 3D FX Mode Selector -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">ลูกเล่นระเบิด & 3D Motion FX</label>
+          <div id="fxModeSelector" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" data-fx="overdrive" class="fx-chip active py-2 px-2.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-xs font-extrabold text-slate-200 text-center">💥 จัดเต็มทั้งหมด</button>
+            <button type="button" data-fx="fireworks" class="fx-chip py-2 px-2.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-xs font-extrabold text-slate-200 text-center">🎆 พลุ+คอนเฟตติ</button>
+            <button type="button" data-fx="shatter" class="fx-chip py-2 px-2.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-xs font-extrabold text-slate-200 text-center">💎 ระเบิดคริสตัล 3D</button>
+            <button type="button" data-fx="warp" class="fx-chip py-2 px-2.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-xs font-extrabold text-slate-200 text-center">⚡ วาร์ปอุโมงค์ไซเบอร์</button>
+          </div>
+        </div>
+
+        <!-- Audio & Duration Settings -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="selectVoice" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">เสียงประกาศ MC</label>
+            <select id="selectVoice" class="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 focus:outline-none focus:border-cyan-400">
+              <option value="en" selected>English Hype ("Ten Drink!")</option>
+              <option value="th">ภาษาไทย ("สิบ ดริงก์!")</option>
+              <option value="off">ปิดเสียงพูด (ใช้เฉพาะซาวด์ EDM)</option>
+            </select>
+          </div>
+          <div>
+            <label for="selectDuration" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">ระยะเวลาแสดงผล</label>
+            <select id="selectDuration" class="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 focus:outline-none focus:border-cyan-400">
+              <option value="6">6 วินาที (กระชับ)</option>
+              <option value="9" selected>9 วินาที (มาตรฐานคลับ)</option>
+              <option value="14">14 วินาที (VIP อลังการ)</option>
+              <option value="0">ค้างหน้าจอจนกว่าจะกดปิด</option>
+            </select>
+          </div>
+          <div>
+            <label for="rangeVolume" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">ความดังซาวด์เอฟเฟกต์ (<span id="valVolume">85%</span>)</label>
+            <input id="rangeVolume" type="range" min="10" max="100" value="85" class="w-full h-10 accent-cyan-400 cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Primary Confirm / Launch CTA -->
+        <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+          <button id="btnLaunchAlert" type="button" class="neon-launch-btn flex-1 py-4 px-5 rounded-2xl text-sm sm:text-base font-black tracking-wide text-white flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="zap" class="w-5 h-5"></i>
+            <span id="labelLaunchBtn">ยืนยัน ยิง 10 DRINK ขึ้น จอ 1!</span>
+          </button>
+          <button id="btnRemoteBoom" type="button" class="py-4 px-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-xs sm:text-sm font-extrabold text-amber-200 flex items-center justify-center gap-1.5 transition" title="ส่งคำสั่งระเบิดพลุซ้ำไปยังจอที่กำลังเล่นอยู่">
+            <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+            <span>ระเบิดซ้ำ</span>
+          </button>
+          <button id="btnTestSfx" type="button" class="py-4 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-bold text-slate-200 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="music" class="w-4 h-4 text-cyan-400"></i>
+            <span>เทสต์เสียง</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column: Separate Screen Links (1,2,3), Live 3-Screen Monitors, Preview & History -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Dedicated Separate Screen Links Panel (จอ 1, 2, 3) -->
+        <div class="glass-panel rounded-3xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+              <i data-lucide="link" class="w-4 h-4"></i>
+              ลิงก์หน้าจอแสดงผลแยก (3 จอ)
+            </h2>
+            <button id="btnStopAllScreens" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 text-rose-300 transition">หยุดทุกจอ</button>
+          </div>
+
+          <div id="screenLinksList" class="space-y-2.5">
+            <!-- Rendered dynamically for Screen 1, 2, 3 -->
+          </div>
+        </div>
+
+        <!-- Live 3-Screen Monitor Wall + Main Preview -->
+        <div class="glass-panel rounded-3xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              พรีวิวสด & มอนิเตอร์ 3 จอ
+            </span>
+            <span id="badgeActiveTier" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">TIER 1: CYBER CYAN</span>
+          </div>
+
+          <!-- Main 16:9 Live Preview -->
+          <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-slate-700/80 shadow-inner mb-3">
+            <canvas id="previewCanvas" class="w-full h-full block"></canvas>
+            <button id="btnPreviewPlayOverlay" type="button" aria-label="เปิดเต็มจอ" class="absolute bottom-2 right-2 px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black/95 border border-white/20 text-xs font-bold text-white flex items-center gap-1.5 backdrop-blur-md transition">
+              <i data-lucide="play" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>เล่นเต็มจอ</span>
+            </button>
+          </div>
+
+          <!-- Live 3-Screen Mini Monitors -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-800 relative">
+              <div class="px-2 py-1 bg-slate-900/90 flex items-center justify-between text-[10px] font-extrabold">
+                <span class="text-cyan-300">จอ 1</span>
+                <span id="monStatus1" class="text-slate-500">STANDBY</span>
+              </div>
+              <canvas id="miniMonitor1" class="w-full aspect-video block bg-black"></canvas>
+            </div>
+            <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-800 relative">
+              <div class="px-2 py-1 bg-slate-900/90 flex items-center justify-between text-[10px] font-extrabold">
+                <span class="text-amber-300">จอ 2</span>
+                <span id="monStatus2" class="text-slate-500">STANDBY</span>
+              </div>
+              <canvas id="miniMonitor2" class="w-full aspect-video block bg-black"></canvas>
+            </div>
+            <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-800 relative">
+              <div class="px-2 py-1 bg-slate-900/90 flex items-center justify-between text-[10px] font-extrabold">
+                <span class="text-fuchsia-300">จอ 3</span>
+                <span id="monStatus3" class="text-slate-500">STANDBY</span>
+              </div>
+              <canvas id="miniMonitor3" class="w-full aspect-video block bg-black"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent History Card -->
+        <div class="glass-panel rounded-3xl p-4 sm:p-5 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="history" class="w-4 h-4 text-amber-400"></i>
+              ประวัติการยิงขึ้นจอ (กดเพื่อเล่นซ้ำ)
+            </h2>
+            <button id="btnClearHistory" type="button" class="text-xs font-semibold text-slate-400 hover:text-rose-400 transition">ล้างประวัติ</button>
+          </div>
+          <div id="historyList" class="space-y-2 max-h-44 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- DEDICATED LED RECEIVER DISPLAY VIEW (#/screen/1, #/screen/2, #/screen/3) -->
+  <!-- Pure solid black (#000000) blank screen until a drink alert is triggered -->
+  <!-- ======================================================================= -->
+  <div id="receiverView" aria-label="หน้าจอแสดงผล LED แยก" style="background:#000000; cursor:none;">
+    <canvas id="receiverCanvas" style="background:#000000;"></canvas>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- FULLSCREEN CONTROLLER STAGE OVERLAY                                     -->
+  <!-- ======================================================================= -->
+  <div id="vfxStageOverlay" role="dialog" aria-modal="true" aria-label="หน้าจอแสดงเอฟเฟกต์แจ้งเตือน 3D">
+    <canvas id="vfxCanvas"></canvas>
+
+    <!-- Progress Bar -->
+    <div id="stageProgressWrap" class="absolute bottom-0 left-0 right-0 h-1.5 bg-white/10 pointer-events-none">
+      <div id="stageProgressBar" class="h-full bg-gradient-to-r from-cyan-400 via-amber-400 to-fuchsia-500 w-0"></div>
+    </div>
+
+    <!-- Floating HUD Controls -->
+    <div id="stageHud" class="stage-hud absolute top-4 right-4 flex flex-wrap items-center gap-2 z-10">
+      <span id="stageTargetBadge" class="px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-black text-emerald-200 backdrop-blur-md">จอ 1</span>
+      <button id="btnStageBoom" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500/90 hover:bg-amber-400 border border-amber-200/60 text-xs sm:text-sm font-black text-slate-950 flex items-center gap-1.5 shadow-lg shadow-amber-500/30 transition">
+        <i data-lucide="flame" class="w-4 h-4"></i>
+        <span>ระเบิดซ้ำ! (SPACE)</span>
+      </button>
+      <button id="btnStageReplay" type="button" class="px-3.5 py-2 rounded-xl bg-black/70 hover:bg-black/90 border border-white/20 text-xs sm:text-sm font-bold text-white flex items-center gap-1.5 backdrop-blur-md transition">
+        <i data-lucide="rotate-ccw" class="w-4 h-4 text-cyan-400"></i>
+        <span>เล่นซ้ำ</span>
+      </button>
+      <button id="btnStageFullscreen" type="button" class="px-3.5 py-2 rounded-xl bg-black/70 hover:bg-black/90 border border-white/20 text-xs sm:text-sm font-bold text-white flex items-center gap-1.5 backdrop-blur-md transition">
+        <i data-lucide="maximize-2" class="w-4 h-4 text-amber-400"></i>
+        <span class="hidden sm:inline">เต็มจอ</span>
+      </button>
+      <button id="btnStageClose" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600/85 hover:bg-rose-500 border border-rose-400/40 text-xs sm:text-sm font-bold text-white flex items-center gap-1.5 backdrop-blur-md transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+        <span>ปิด (ESC)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] pointer-events-none"></div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // STATE & CONFIGURATION
+      // =========================================================================
+      const state = {
+        count: 10,
+        unit: 'DRINK',
+        subtitle: '',
+        brandTag: 'VIP SPECIAL ORDER',
+        theme: 'auto',
+        fxMode: 'overdrive',
+        voice: 'en',
+        duration: 9,
+        volume: 0.85,
+        muted: false,
+        instantPreset: false,
+        showOnController: true,
+        selectedScreens: [1], // array of 1, 2, 3
+        onlineScreens: { 1: 0, 2: 0, 3: 0 }, // last heartbeat timestamp
+        history: []
+      };
+
+      const THEMES = {
+        cyber: {
+          id: 'cyber',
+          badge: 'TIER 1: CYBER CYAN',
+          badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30',
+          btnClass: 'neon-launch-btn',
+          primary: '#00f2ff',
+          secondary: '#3b82f6',
+          accent: '#facc15',
+          glow: 'rgba(0, 242, 255, 0.95)',
+          bg1: '#020617',
+          bg2: '#072146',
+          wings: false,
+          crown: false,
+          laserColors: ['#00f2ff', '#38bdf8', '#2563eb', '#facc15'],
+          sparkColors: ['#00f2ff', '#ffffff', '#facc15', '#60a5fa']
+        },
+        phoenix: {
+          id: 'phoenix',
+          badge: 'TIER 2: PHOENIX GOLD',
+          badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
+          btnClass: 'gold-launch-btn',
+          primary: '#fbbf24',
+          secondary: '#a855f7',
+          accent: '#ffffff',
+          glow: 'rgba(251, 191, 36, 0.98)',
+          bg1: '#090312',
+          bg2: '#2e1504',
+          wings: true,
+          crown: false,
+          laserColors: ['#fbbf24', '#f59e0b', '#a855f7', '#fde047'],
+          sparkColors: ['#fde047', '#f59e0b', '#ffffff', '#c084fc']
+        },
+        supernova: {
+          id: 'supernova',
+          badge: 'TIER 3: SUPERNOVA VIP',
+          badgeClass: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/30',
+          btnClass: 'supernova-launch-btn',
+          primary: '#f472b6',
+          secondary: '#facc15',
+          accent: '#22d3ee',
+          glow: 'rgba(236, 72, 153, 0.98)',
+          bg1: '#0c0217',
+          bg2: '#33082d',
+          wings: true,
+          crown: true,
+          laserColors: ['#ec4899', '#a855f7', '#facc15', '#22d3ee'],
+          sparkColors: ['#f472b6', '#fde047', '#22d3ee', '#ffffff']
+        }
+      };
+
+      function resolveTheme(count, selectedTheme) {
+        if (selectedTheme !== 'auto' && THEMES[selectedTheme]) {
+          return THEMES[selectedTheme];
+        }
+        if (count >= 50) return THEMES.supernova;
+        if (count >= 20) return THEMES.phoenix;
+        return THEMES.cyber;
+      }
+
+      // =========================================================================
+      // DOM ELEMENTS
+      // =========================================================================
+      const el = {
+        controllerView: document.getElementById('controllerView'),
+        receiverView: document.getElementById('receiverView'),
+        receiverCanvas: document.getElementById('receiverCanvas'),
+
+        targetScreenGrid: document.getElementById('targetScreenGrid'),
+        btnSelectAllScreens: document.getElementById('btnSelectAllScreens'),
+        chkShowOnController: document.getElementById('chkShowOnController'),
+        screenLinksList: document.getElementById('screenLinksList'),
+        btnStopAllScreens: document.getElementById('btnStopAllScreens'),
+        btnRemoteBoom: document.getElementById('btnRemoteBoom'),
+        monStatus1: document.getElementById('monStatus1'),
+        monStatus2: document.getElementById('monStatus2'),
+        monStatus3: document.getElementById('monStatus3'),
+        miniMonitor1: document.getElementById('miniMonitor1'),
+        miniMonitor2: document.getElementById('miniMonitor2'),
+        miniMonitor3: document.getElementById('miniMonitor3'),
+        inputDrinkCount: document.getElementById('inputDrinkCount'),
+        inputUnitLabel: document.getElementById('inputUnitLabel'),
+        inputSubtitle: document.getElementById('inputSubtitle'),
+        inputBrandTag: document.getElementById('inputBrandTag'),
+        btnMinus: document.getElementById('btnMinus'),
+        btnPlus: document.getElementById('btnPlus'),
+        presetGrid: document.getElementById('presetGrid'),
+        chkInstantPreset: document.getElementById('chkInstantPreset'),
+        themeSelector: document.getElementById('themeSelector'),
+        fxModeSelector: document.getElementById('fxModeSelector'),
+        selectVoice: document.getElementById('selectVoice'),
+        selectDuration: document.getElementById('selectDuration'),
+        rangeVolume: document.getElementById('rangeVolume'),
+        valVolume: document.getElementById('valVolume'),
+        btnLaunchAlert: document.getElementById('btnLaunchAlert'),
+        labelLaunchBtn: document.getElementById('labelLaunchBtn'),
+        btnTestSfx: document.getElementById('btnTestSfx'),
+        btnMasterMute: document.getElementById('btnMasterMute'),
+        iconMasterMute: document.getElementById('iconMasterMute'),
+        labelMasterMute: document.getElementById('labelMasterMute'),
+        btnToggleFullscreen: document.getElementById('btnToggleFullscreen'),
+        badgeActiveTier: document.getElementById('badgeActiveTier'),
+        previewCanvas: document.getElementById('previewCanvas'),
+        btnPreviewPlayOverlay: document.getElementById('btnPreviewPlayOverlay'),
+        historyList: document.getElementById('historyList'),
+        btnClearHistory: document.getElementById('btnClearHistory'),
+        vfxStageOverlay: document.getElementById('vfxStageOverlay'),
+        vfxCanvas: document.getElementById('vfxCanvas'),
+        stageHud: document.getElementById('stageHud'),
+        stageTargetBadge: document.getElementById('stageTargetBadge'),
+        stageProgressWrap: document.getElementById('stageProgressWrap'),
+        stageProgressBar: document.getElementById('stageProgressBar'),
+        btnStageBoom: document.getElementById('btnStageBoom'),
+        btnStageReplay: document.getElementById('btnStageReplay'),
+        btnStageFullscreen: document.getElementById('btnStageFullscreen'),
+        btnStageClose: document.getElementById('btnStageClose'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      // =========================================================================
+      // TOAST & CLIPBOARD HELPERS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(message) {
+        el.toastContainer.innerHTML = '';
+        const div = document.createElement('div');
+        div.className = 'toast-enter px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-cyan-400/40 text-xs sm:text-sm font-bold text-white shadow-xl backdrop-blur-md';
+        div.textContent = message;
+        el.toastContainer.appendChild(div);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toastContainer.innerHTML = '';
+        }, 2800);
+      }
+
+      function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('คัดลอกลิงก์หน้าจอเรียบร้อยแล้ว!');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('คัดลอกลิงก์หน้าจอเรียบร้อยแล้ว!');
+        } catch (e) {
+          showToast('กรุณาคัดลอกลิงก์ด้วยตนเองจากช่องด้านบน');
+        }
+      }
+
+      function getScreenUrl(screenId) {
+        const base = window.location.href.split('#')[0].split('?')[0];
+        return `${base}#/screen/${screenId}`;
+      }
+
+      function parseCurrentScreenRoute() {
+        const hash = window.location.hash || '';
+        const matchHash = hash.match(/screen\/([1-3])/i);
+        if (matchHash) return parseInt(matchHash[1], 10);
+        const params = new URLSearchParams(window.location.search);
+        const qs = parseInt(params.get('screen'), 10);
+        if (qs >= 1 && qs <= 3) return qs;
+        return null; // null = Controller Mode
+      }
+
+      // =========================================================================
+      // CROSS-TAB SYNC ENGINE (BroadcastChannel + localStorage + 150ms Poller)
+      // =========================================================================
+      const CHANNEL_NAME = 'vip_drink_vj_sync_v1';
+      const STORAGE_SYNC_KEY = 'vip_drink_vj_cmd_v2';
+      const STORAGE_HB_PREFIX = 'vip_drink_vj_hb_';
+      let syncChannel = null;
+      let lastProcessedCmdNonce = null;
+      const bootTimestamp = Date.now();
+      try {
+        if ('BroadcastChannel' in window) {
+          syncChannel = new BroadcastChannel(CHANNEL_NAME);
+        }
+      } catch (e) {}
+
+      function broadcastCommand(payload) {
+        const msg = { ...payload, _ts: Date.now(), _nonce: `${Date.now()}_${Math.random().toString(36).slice(2)}` };
+        if (syncChannel) {
+          try { syncChannel.postMessage(msg); } catch (e) {}
+        }
+        if (payload.type === 'SCREEN_HEARTBEAT' && payload.screenId) {
+          try { localStorage.setItem(STORAGE_HB_PREFIX + payload.screenId, String(Date.now())); } catch (e) {}
+        } else {
+          try { localStorage.setItem(STORAGE_SYNC_KEY, JSON.stringify(msg)); } catch (e) {}
+        }
+      }
+
+      // =========================================================================
+      // WEB AUDIO API — EXPLOSIVE CLUB EDM SFX ENGINE
+      // =========================================================================
+      let audioCtx = null;
+      let activeAudioNodes = [];
+      let beatTimerIds = [];
+
+      function getAudioContext() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function stopAllAudio() {
+        beatTimerIds.forEach(id => clearTimeout(id));
+        beatTimerIds = [];
+        activeAudioNodes.forEach(node => {
+          try { node.stop(); } catch (e) {}
+          try { node.disconnect(); } catch (e) {}
+        });
+        activeAudioNodes = [];
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      }
+
+      function createNoiseBuffer(ctx, durationSec) {
+        const bufferSize = Math.floor(ctx.sampleRate * durationSec);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        return buffer;
+      }
+
+      function playManualExplosionSfx(volOverride) {
+        if (state.muted) return;
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const vol = typeof volOverride === 'number' ? volOverride : state.volume;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(vol * 0.9, now);
+        master.connect(ctx.destination);
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.55);
+        gain.gain.setValueAtTime(0.95, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(now);
+        osc.stop(now + 0.8);
+        activeAudioNodes.push(osc);
+
+        const src = ctx.createBufferSource();
+        src.buffer = createNoiseBuffer(ctx, 0.9);
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(2400, now);
+        filt.frequency.exponentialRampToValueAtTime(500, now + 0.7);
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.55, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+        src.connect(filt);
+        filt.connect(nGain);
+        nGain.connect(master);
+        src.start(now);
+        src.stop(now + 0.88);
+        activeAudioNodes.push(src);
+      }
+
+      function playClubSfxSequence(tierId, durationSec, count, unit, subtitle, voiceMode, volOverride) {
+        stopAllAudio();
+        if (state.muted) return;
+
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const vol = typeof volOverride === 'number' ? volOverride : state.volume;
+        const voiceOpt = voiceMode !== undefined ? voiceMode : state.voice;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(vol * 0.88, now);
+        master.connect(ctx.destination);
+
+        // 1) Hyperspace Riser + Snare Roll
+        const riserOsc = ctx.createOscillator();
+        const riserGain = ctx.createGain();
+        const riserFilter = ctx.createBiquadFilter();
+        riserOsc.type = 'sawtooth';
+        riserOsc.frequency.setValueAtTime(95, now);
+        riserOsc.frequency.exponentialRampToValueAtTime(1120, now + 0.74);
+        riserFilter.type = 'lowpass';
+        riserFilter.frequency.setValueAtTime(260, now);
+        riserFilter.frequency.exponentialRampToValueAtTime(7500, now + 0.74);
+        riserGain.gain.setValueAtTime(0.015, now);
+        riserGain.gain.exponentialRampToValueAtTime(0.36, now + 0.72);
+        riserGain.gain.linearRampToValueAtTime(0.001, now + 0.78);
+        riserOsc.connect(riserFilter);
+        riserFilter.connect(riserGain);
+        riserGain.connect(master);
+        riserOsc.start(now);
+        riserOsc.stop(now + 0.8);
+        activeAudioNodes.push(riserOsc);
+
+        const snareTimes = [0.05, 0.20, 0.34, 0.46, 0.54, 0.60, 0.65, 0.69, 0.72];
+        snareTimes.forEach((st, idx) => {
+          const sSrc = ctx.createBufferSource();
+          sSrc.buffer = createNoiseBuffer(ctx, 0.08);
+          const sFilt = ctx.createBiquadFilter();
+          sFilt.type = 'highpass';
+          sFilt.frequency.setValueAtTime(1200 + idx * 250, now + st);
+          const sGain = ctx.createGain();
+          sGain.gain.setValueAtTime(0.12 + idx * 0.03, now + st);
+          sGain.gain.exponentialRampToValueAtTime(0.001, now + st + 0.07);
+          sSrc.connect(sFilt);
+          sFilt.connect(sGain);
+          sGain.connect(master);
+          sSrc.start(now + st);
+          sSrc.stop(now + st + 0.08);
+          activeAudioNodes.push(sSrc);
+        });
+
+        // 2) Sub-Bass Drop + Laser Zap + Crash
+        const dropTime = now + 0.76;
+
+        const subOsc = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        subOsc.type = 'sine';
+        subOsc.frequency.setValueAtTime(195, dropTime);
+        subOsc.frequency.exponentialRampToValueAtTime(34, dropTime + 0.45);
+        subOsc.frequency.exponentialRampToValueAtTime(26, dropTime + 1.45);
+        subGain.gain.setValueAtTime(1.0, dropTime);
+        subGain.gain.exponentialRampToValueAtTime(0.001, dropTime + 1.5);
+        subOsc.connect(subGain);
+        subGain.connect(master);
+        subOsc.start(dropTime);
+        subOsc.stop(dropTime + 1.55);
+        activeAudioNodes.push(subOsc);
+
+        const zapOsc = ctx.createOscillator();
+        const zapGain = ctx.createGain();
+        zapOsc.type = 'sawtooth';
+        zapOsc.frequency.setValueAtTime(2400, dropTime);
+        zapOsc.frequency.exponentialRampToValueAtTime(140, dropTime + 0.35);
+        zapGain.gain.setValueAtTime(0.28, dropTime);
+        zapGain.gain.exponentialRampToValueAtTime(0.001, dropTime + 0.38);
+        zapOsc.connect(zapGain);
+        zapGain.connect(master);
+        zapOsc.start(dropTime);
+        zapOsc.stop(dropTime + 0.4);
+        activeAudioNodes.push(zapOsc);
+
+        const crashSrc = ctx.createBufferSource();
+        crashSrc.buffer = createNoiseBuffer(ctx, 1.8);
+        const crashFilter = ctx.createBiquadFilter();
+        crashFilter.type = 'highpass';
+        crashFilter.frequency.setValueAtTime(1500, dropTime);
+        const crashGain = ctx.createGain();
+        crashGain.gain.setValueAtTime(0.48, dropTime);
+        crashGain.gain.exponentialRampToValueAtTime(0.001, dropTime + 1.7);
+        crashSrc.connect(crashFilter);
+        crashFilter.connect(crashGain);
+        crashGain.connect(master);
+        crashSrc.start(dropTime);
+        crashSrc.stop(dropTime + 1.75);
+        activeAudioNodes.push(crashSrc);
+
+        const chordNotes = tierId === 'supernova'
+          ? [174.61, 220.0, 261.63, 349.23, 523.25]
+          : tierId === 'phoenix'
+            ? [146.83, 220.0, 293.66, 369.99, 440.0]
+            : [130.81, 196.0, 261.63, 311.13, 392.0];
+
+        chordNotes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const filt = ctx.createBiquadFilter();
+          osc.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(freq, dropTime);
+          filt.type = 'lowpass';
+          filt.frequency.setValueAtTime(5200, dropTime);
+          filt.frequency.exponentialRampToValueAtTime(850, dropTime + 1.8);
+          gain.gain.setValueAtTime(0.11, dropTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, dropTime + 1.85);
+          osc.connect(filt);
+          filt.connect(gain);
+          gain.connect(master);
+          osc.start(dropTime);
+          osc.stop(dropTime + 1.9);
+          activeAudioNodes.push(osc);
+        });
+
+        const totalBeats = durationSec === 0 ? 20 : Math.max(4, Math.floor((durationSec - 0.9) / 0.46875));
+        const beatInterval = 0.46875;
+
+        for (let b = 0; b < totalBeats; b++) {
+          const t = dropTime + b * beatInterval;
+          const kOsc = ctx.createOscillator();
+          const kGain = ctx.createGain();
+          kOsc.type = 'sine';
+          kOsc.frequency.setValueAtTime(140, t);
+          kOsc.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+          kGain.gain.setValueAtTime(0.46, t);
+          kGain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          kOsc.connect(kGain);
+          kGain.connect(master);
+          kOsc.start(t);
+          kOsc.stop(t + 0.24);
+          activeAudioNodes.push(kOsc);
+
+          if (b > 0 && b % 4 === 0) {
+            const popSrc = ctx.createBufferSource();
+            popSrc.buffer = createNoiseBuffer(ctx, 0.35);
+            const popFilt = ctx.createBiquadFilter();
+            popFilt.type = 'bandpass';
+            popFilt.frequency.setValueAtTime(2800, t);
+            const popGain = ctx.createGain();
+            popGain.gain.setValueAtTime(0.24, t);
+            popGain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+            popSrc.connect(popFilt);
+            popFilt.connect(popGain);
+            popGain.connect(master);
+            popSrc.start(t);
+            popSrc.stop(t + 0.34);
+            activeAudioNodes.push(popSrc);
+          }
+
+          if (b % 2 === 1) {
+            const arpFreq = chordNotes[b % chordNotes.length] * 2;
+            const aOsc = ctx.createOscillator();
+            const aGain = ctx.createGain();
+            aOsc.type = 'triangle';
+            aOsc.frequency.setValueAtTime(arpFreq, t);
+            aGain.gain.setValueAtTime(0.085, t);
+            aGain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+            aOsc.connect(aGain);
+            aGain.connect(master);
+            aOsc.start(t);
+            aOsc.stop(t + 0.28);
+            activeAudioNodes.push(aOsc);
+          }
+        }
+
+        if (voiceOpt !== 'off' && 'speechSynthesis' in window) {
+          const timerId = setTimeout(() => {
+            try {
+              window.speechSynthesis.cancel();
+              const utter = new SpeechSynthesisUtterance();
+              const cleanUnit = (unit || 'DRINK').trim();
+              const cleanSub = (subtitle || '').trim();
+              if (voiceOpt === 'th') {
+                utter.lang = 'th-TH';
+                utter.text = `${count} ${cleanUnit === 'DRINK' ? 'ดริงก์' : cleanUnit}${cleanSub ? ' ' + cleanSub : ''}`;
+                utter.rate = 1.05;
+                utter.pitch = 0.95;
+              } else {
+                utter.lang = 'en-US';
+                utter.text = `${count} ${cleanUnit}!${cleanSub ? ' ' + cleanSub + '!' : ''}`;
+                utter.rate = 1.05;
+                utter.pitch = 0.85;
+              }
+              utter.volume = Math.min(1, vol);
+              window.speechSynthesis.speak(utter);
+            } catch (e) {}
+          }, 780);
+          beatTimerIds.push(timerId);
+        }
+      }
+
+      // =========================================================================
+      // TRUE 3D MOTION GRAPHICS + EXPLOSIVE PARTICLE ENGINE
+      // =========================================================================
+      function createVfxWorld(density = 1) {
+        const embers = [];
+        for (let i = 0; i < Math.floor(85 * density); i++) {
+          embers.push({
+            x: Math.random(),
+            y: Math.random(),
+            vx: (Math.random() - 0.5) * 0.0016,
+            vy: -(0.002 + Math.random() * 0.0055),
+            size: 1.4 + Math.random() * 4.5,
+            alpha: 0.35 + Math.random() * 0.65,
+            twinkle: Math.random() * Math.PI * 2
+          });
+        }
+        const tunnelRings = [];
+        for (let i = 0; i < 12; i++) {
+          tunnelRings.push({ z: i / 12 });
+        }
+        const stars = [];
+        for (let i = 0; i < Math.floor(130 * density); i++) {
+          stars.push({
+            angle: Math.random() * Math.PI * 2,
+            dist: 0.02 + Math.random() * 0.98,
+            speed: 0.5 + Math.random() * 1.6,
+            size: 1.2 + Math.random() * 2.8
+          });
+        }
+        const glints = [];
+        for (let i = 0; i < 12; i++) {
+          glints.push({
+            ox: (Math.random() - 0.5) * 0.52,
+            oy: (Math.random() - 0.5) * 0.36,
+            phase: Math.random() * Math.PI * 2,
+            speed: 3 + Math.random() * 4
+          });
+        }
+        return {
+          embers,
+          tunnelRings,
+          stars,
+          glints,
+          bursts: [],
+          shatter3D: [],
+          shockwaves: [],
+          initialDetonated: false,
+          lastAutoFireworkBeat: -1,
+          shakeEnergy: 0,
+          flashEnergy: 0
+        };
+      }
+
+      function spawn3DExplosion(world, ox, oy, oz, theme, fxMode, power = 1) {
+        const sparkCount = Math.floor((fxMode === 'overdrive' ? 130 : 90) * power);
+        const colors = theme.sparkColors;
+
+        for (let i = 0; i < sparkCount; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const speed = (180 + Math.random() * 680) * power;
+          const isConfetti = (fxMode === 'fireworks' || fxMode === 'overdrive') && i % 4 === 0;
+          world.bursts.push({
+            x: ox, y: oy, z: oz, px: ox, py: oy, pz: oz,
+            vx: Math.sin(phi) * Math.cos(theta) * speed,
+            vy: Math.sin(phi) * Math.sin(theta) * speed - (isConfetti ? 90 : 0),
+            vz: Math.cos(phi) * speed,
+            life: 1.0,
+            decay: 0.52 + Math.random() * 0.65,
+            size: isConfetti ? (6 + Math.random() * 8) : (2.2 + Math.random() * 4.5),
+            color: colors[i % colors.length],
+            confetti: isConfetti,
+            rot: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 14
+          });
+        }
+
+        if (fxMode === 'shatter' || fxMode === 'overdrive') {
+          const shardCount = Math.floor(24 * power);
+          for (let i = 0; i < shardCount; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const sp = (140 + Math.random() * 420) * power;
+            world.shatter3D.push({
+              x: ox + (Math.random() - 0.5) * 40,
+              y: oy + (Math.random() - 0.5) * 40,
+              z: oz,
+              vx: Math.cos(angle) * sp,
+              vy: Math.sin(angle) * sp,
+              vz: -(180 + Math.random() * 420) * power,
+              rotX: Math.random() * Math.PI * 2,
+              rotY: Math.random() * Math.PI * 2,
+              vrX: (Math.random() - 0.5) * 8,
+              vrY: (Math.random() - 0.5) * 8,
+              size: 12 + Math.random() * 24,
+              life: 1.0,
+              decay: 0.45 + Math.random() * 0.35,
+              color: colors[i % colors.length]
+            });
+          }
+        }
+
+        for (let r = 0; r < 3; r++) {
+          world.shockwaves.push({
+            x: ox, y: oy, radius: 15,
+            maxRadius: (400 + r * 170) * power,
+            tiltX: (Math.random() - 0.5) * 0.9,
+            tiltY: (Math.random() - 0.5) * 0.6,
+            life: 1.0,
+            speed: 1.25 - r * 0.18,
+            color: r === 0 ? '#ffffff' : (r === 1 ? theme.primary : theme.secondary)
+          });
+        }
+
+        world.shakeEnergy = Math.min(1.6, world.shakeEnergy + 0.95 * power);
+        world.flashEnergy = Math.min(1.0, world.flashEnergy + 0.7 * power);
+      }
+
+      function project3D(x, y, z, cx, cy, fov) {
+        const depth = Math.max(40, fov + z);
+        const scale = fov / depth;
+        return { x: cx + x * scale, y: cy + y * scale, scale, depth };
+      }
+
+      function draw3DTunnel(ctx, w, h, cx, cy, t, world, theme, speedMult) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const maxR = Math.hypot(w, h) * 0.72;
+        world.tunnelRings.forEach((ring, idx) => {
+          ring.z = (ring.z + 0.0085 * speedMult) % 1;
+          const p = ring.z;
+          const persp = p * p * p;
+          const r = 18 + persp * maxR;
+          const alpha = Math.sin(p * Math.PI) * 0.45;
+          if (alpha <= 0.01) return;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(t * 0.35 * (idx % 2 === 0 ? 1 : -1) + p * 0.8);
+          ctx.strokeStyle = idx % 2 === 0 ? theme.primary : theme.secondary;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = Math.max(1, persp * 5);
+
+          ctx.beginPath();
+          for (let s = 0; s <= 6; s++) {
+            const a = (s / 6) * Math.PI * 2;
+            const px = Math.cos(a) * r;
+            const py = Math.sin(a) * r * 0.68;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+
+      function draw3DGyroRings(ctx, cx, cy, radius, t, theme, beatPulse) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const rings = [
+          { rx: radius * 1.15, ry: radius * 0.36, rotZ: t * 0.9, tilt: 0.42, color: theme.primary, width: 3 },
+          { rx: radius * 1.05, ry: radius * 0.42, rotZ: -t * 1.25, tilt: -0.52, color: theme.secondary, width: 2.5 },
+          { rx: radius * 1.28, ry: radius * 0.25, rotZ: t * 0.65, tilt: 0.12, color: theme.accent, width: 2 }
+        ];
+        rings.forEach(rg => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rg.tilt + Math.sin(t * 1.1) * 0.12);
+          const pulse = 1 + beatPulse * 0.06;
+          ctx.strokeStyle = rg.color;
+          ctx.shadowColor = rg.color;
+          ctx.shadowBlur = 16;
+          ctx.lineWidth = rg.width;
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rg.rx * pulse, rg.ry * pulse, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          for (let c = 0; c < 2; c++) {
+            const a = rg.rotZ + c * Math.PI;
+            const ex = Math.cos(a) * rg.rx * pulse;
+            const ey = Math.sin(a) * rg.ry * pulse;
+            ctx.fillStyle = '#ffffff';
+            ctx.globalAlpha = 0.95;
+            ctx.beginPath();
+            ctx.arc(ex, ey, Math.max(2, radius * 0.022), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+
+      function drawEqualizerRing(ctx, cx, cy, radius, t, theme, beatPulse) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.globalCompositeOperation = 'lighter';
+        const bars = 40;
+        for (let i = 0; i < bars; i++) {
+          const a = (i / bars) * Math.PI * 2 + t * 0.25;
+          const wave = Math.abs(Math.sin(i * 0.7 + t * 8)) * 0.6 + beatPulse * 0.9;
+          const barLen = radius * (0.06 + wave * 0.16);
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+          ctx.lineTo(Math.cos(a) * (radius + barLen), Math.sin(a) * (radius + barLen));
+          ctx.strokeStyle = i % 2 === 0 ? theme.primary : theme.accent;
+          ctx.globalAlpha = 0.62;
+          ctx.lineWidth = Math.max(1.5, radius * 0.015);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawLightningBolt(ctx, x1, y1, x2, y2, displace, color, width) {
+        if (displace < 7) {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.stroke();
+          return;
+        }
+        const midX = (x1 + x2) / 2 + (Math.random() - 0.5) * displace;
+        const midY = (y1 + y2) / 2 + (Math.random() - 0.5) * displace;
+        drawLightningBolt(ctx, x1, y1, midX, midY, displace * 0.55, color, width);
+        drawLightningBolt(ctx, midX, midY, x2, y2, displace * 0.55, color, width);
+      }
+
+      function drawPhoenixWings(ctx, cx, cy, scale, t, theme, beatPulse) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        const flap = Math.sin(t * 4.8) * 0.11 + beatPulse * 0.09;
+        [-1, 1].forEach(dir => {
+          ctx.save();
+          ctx.scale(dir, 1);
+          ctx.rotate(flap);
+          for (let i = 0; i < 12; i++) {
+            const p = i / 11;
+            const angle = -0.72 + p * 1.24;
+            const len = (scale * (0.52 - Math.abs(p - 0.35) * 0.28)) * (1 + beatPulse * 0.1);
+            const spread = scale * (0.14 + p * 0.04);
+            ctx.save();
+            ctx.rotate(angle);
+            const grad = ctx.createLinearGradient(spread * 0.4, 0, spread + len, 0);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+            grad.addColorStop(0.28, theme.primary);
+            grad.addColorStop(0.75, theme.secondary);
+            grad.addColorStop(1, 'rgba(255, 120, 0, 0)');
+            ctx.beginPath();
+            ctx.moveTo(spread * 0.45, 0);
+            ctx.quadraticCurveTo(spread + len * 0.52, -scale * 0.058, spread + len, -scale * 0.015);
+            ctx.quadraticCurveTo(spread + len * 0.52, scale * 0.048, spread * 0.45, 0);
+            ctx.fillStyle = grad;
+            ctx.shadowColor = theme.primary;
+            ctx.shadowBlur = 18;
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+
+      function drawLaserDome(ctx, w, h, t, theme, intensity) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const origins = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: 0, y: h }, { x: w, y: h }];
+        origins.forEach((orig, idx) => {
+          for (let i = 0; i < 3; i++) {
+            const sweep = Math.sin(t * (2.1 + i * 0.65) + idx * 1.5) * 0.48;
+            const baseAngle = Math.atan2(h * 0.5 - orig.y, w * 0.5 - orig.x) + sweep;
+            const len = Math.hypot(w, h) * 1.2;
+            const tx = orig.x + Math.cos(baseAngle) * len;
+            const ty = orig.y + Math.sin(baseAngle) * len;
+            const color = theme.laserColors[(idx + i) % theme.laserColors.length];
+            const grad = ctx.createLinearGradient(orig.x, orig.y, tx, ty);
+            grad.addColorStop(0, color);
+            grad.addColorStop(0.55, color + '55');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.beginPath();
+            ctx.moveTo(orig.x, orig.y);
+            ctx.lineTo(tx, ty);
+            ctx.strokeStyle = grad;
+            ctx.globalAlpha = 0.24 * intensity;
+            ctx.lineWidth = Math.max(2, w * 0.0085);
+            ctx.stroke();
+            ctx.lineWidth = Math.max(1, w * 0.0022);
+            ctx.globalAlpha = 0.6 * intensity;
+            ctx.stroke();
+          }
+        });
+        ctx.restore();
+      }
+
+      function drawCrown(ctx, cx, cy, size, theme) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.58, size * 0.25);
+        ctx.lineTo(-size * 0.68, -size * 0.25);
+        ctx.lineTo(-size * 0.26, 0);
+        ctx.lineTo(0, -size * 0.48);
+        ctx.lineTo(size * 0.26, 0);
+        ctx.lineTo(size * 0.68, -size * 0.25);
+        ctx.lineTo(size * 0.58, size * 0.25);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, -size * 0.48, 0, size * 0.25);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.45, '#fde047');
+        grad.addColorStop(1, '#d97706');
+        ctx.fillStyle = grad;
+        ctx.shadowColor = theme.accent;
+        ctx.shadowBlur = 22;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawFourPointStar(ctx, x, y, r, color, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, r);
+        ctx.quadraticCurveTo(0, 0, -r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -r);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function updateAndDraw3DExplosions(ctx, w, h, cx, cy, dt, world) {
+        const fov = Math.min(w, h) * 0.85;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = world.shockwaves.length - 1; i >= 0; i--) {
+          const sw = world.shockwaves[i];
+          sw.life -= dt * sw.speed;
+          if (sw.life <= 0) { world.shockwaves.splice(i, 1); continue; }
+          const prog = 1 - sw.life;
+          const curR = sw.radius + prog * sw.maxRadius * (Math.min(w, h) / 700);
+          ctx.save();
+          ctx.translate(cx + sw.x, cy + sw.y);
+          ctx.rotate(sw.tiltX);
+          ctx.scale(1, Math.max(0.28, 1 - Math.abs(sw.tiltY)));
+          ctx.beginPath();
+          ctx.arc(0, 0, curR, 0, Math.PI * 2);
+          ctx.strokeStyle = sw.color;
+          ctx.globalAlpha = sw.life * 0.9;
+          ctx.lineWidth = Math.max(1.5, sw.life * 16);
+          ctx.shadowColor = sw.color;
+          ctx.shadowBlur = 18;
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = world.bursts.length - 1; i >= 0; i--) {
+          const b = world.bursts[i];
+          b.px = b.x; b.py = b.y; b.pz = b.z;
+          b.vx *= Math.pow(0.95, dt * 60);
+          b.vy = b.vy * Math.pow(0.95, dt * 60) + (b.confetti ? 260 : 120) * dt;
+          b.vz *= Math.pow(0.95, dt * 60);
+          b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+          b.rot += b.rotSpeed * dt;
+          b.life -= dt * b.decay;
+          if (b.life <= 0) { world.bursts.splice(i, 1); continue; }
+
+          const p1 = project3D(b.x, b.y, b.z, cx, cy, fov);
+          const p0 = project3D(b.px, b.py, b.pz, cx, cy, fov);
+          ctx.globalAlpha = Math.min(1, b.life * 1.2);
+          if (b.confetti) {
+            ctx.save();
+            ctx.translate(p1.x, p1.y);
+            ctx.rotate(b.rot);
+            const sw = Math.max(2, b.size * p1.scale);
+            ctx.fillStyle = b.color;
+            ctx.fillRect(-sw * 0.5, -sw * 0.3, sw, sw * 0.6);
+            ctx.restore();
+          } else {
+            ctx.strokeStyle = b.color;
+            ctx.lineWidth = Math.max(1.2, b.size * p1.scale);
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(p1.x, p1.y, Math.max(1, b.size * 0.55 * p1.scale), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        ctx.save();
+        for (let i = world.shatter3D.length - 1; i >= 0; i--) {
+          const sh = world.shatter3D[i];
+          sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.z += sh.vz * dt;
+          sh.rotX += sh.vrX * dt; sh.rotY += sh.vrY * dt;
+          sh.life -= dt * sh.decay;
+          if (sh.life <= 0 || sh.z < -fov + 50) { world.shatter3D.splice(i, 1); continue; }
+          const p = project3D(sh.x, sh.y, sh.z, cx, cy, fov);
+          const sz = sh.size * p.scale;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(sh.rotX);
+          ctx.scale(Math.cos(sh.rotY) || 0.25, 1);
+          ctx.globalAlpha = Math.min(0.95, sh.life * 1.3);
+          ctx.beginPath();
+          ctx.moveTo(0, -sz * 0.7);
+          ctx.lineTo(sz * 0.55, 0);
+          ctx.lineTo(0, sz * 0.7);
+          ctx.lineTo(-sz * 0.4, sz * 0.15);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.strokeStyle = sh.color;
+          ctx.lineWidth = 1.6;
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function renderVfxFrame(ctx, w, h, elapsedSec, dt, config, world, isPreview) {
+        const theme = resolveTheme(config.count, config.theme);
+        const fxMode = config.fxMode || 'overdrive';
+        const dropStart = isPreview ? 0 : 0.76;
+        const duration = config.duration;
+        const t = isPreview ? elapsedSec + 1.5 : elapsedSec;
+
+        const beatIndex = Math.floor(Math.max(0, t - dropStart) / 0.46875);
+        const beatPhase = (Math.max(0, t - dropStart) / 0.46875) % 1;
+        const beatPulse = Math.pow(1 - beatPhase, 3);
+
+        if (!isPreview && !world.initialDetonated && elapsedSec >= dropStart) {
+          world.initialDetonated = true;
+          spawn3DExplosion(world, 0, 0, 0, theme, fxMode, 1.35);
+        }
+
+        if (elapsedSec > dropStart + 0.6 && beatIndex !== world.lastAutoFireworkBeat && beatIndex % 4 === 0) {
+          world.lastAutoFireworkBeat = beatIndex;
+          const side = (beatIndex / 4) % 2 === 0 ? -1 : 1;
+          const ox = side * Math.min(w, h) * 0.28;
+          const oy = (Math.random() - 0.5) * Math.min(w, h) * 0.24;
+          spawn3DExplosion(world, ox, oy, 60, theme, fxMode, isPreview ? 0.5 : 0.85);
+        }
+
+        world.shakeEnergy = Math.max(0, world.shakeEnergy - dt * 2.4);
+        world.flashEnergy = Math.max(0, world.flashEnergy - dt * 3.8);
+
+        const shakeMag = (world.shakeEnergy * 0.026 + beatPulse * 0.005) * Math.min(w, h);
+        const shakeX = (Math.random() - 0.5) * shakeMag * 2;
+        const shakeY = (Math.random() - 0.5) * shakeMag * 2;
+
+        ctx.save();
+        const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.68);
+        bgGrad.addColorStop(0, theme.bg2);
+        bgGrad.addColorStop(1, theme.bg1);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.translate(shakeX, shakeY);
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const minDim = Math.min(w, h);
+
+        if (!isPreview && elapsedSec < dropStart) {
+          const p = elapsedSec / dropStart;
+          draw3DTunnel(ctx, w, h, cx, cy, t * 2.5, world, theme, 3.2 + p * 4);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          world.stars.forEach(s => {
+            const d = (1 - ((s.dist + p * s.speed * 1.5) % 1));
+            const r1 = d * minDim * 0.9;
+            const r2 = Math.max(4, (d + 0.14 * (0.3 + p)) * minDim * 0.9);
+            const swirl = s.angle + (1 - d) * 1.4;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(swirl) * r2, cy + Math.sin(swirl) * r2);
+            ctx.lineTo(cx + Math.cos(swirl) * r1, cy + Math.sin(swirl) * r1);
+            ctx.strokeStyle = d < 0.4 ? '#ffffff' : theme.primary;
+            ctx.globalAlpha = Math.min(1, (1 - d) * 1.5);
+            ctx.lineWidth = s.size * (0.8 + p * 1.8);
+            ctx.stroke();
+          });
+          const coreR = minDim * (0.03 + p * p * 0.3);
+          const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
+          coreGrad.addColorStop(0, '#ffffff');
+          coreGrad.addColorStop(0.35, theme.accent);
+          coreGrad.addColorStop(0.7, theme.primary);
+          coreGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = coreGrad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          ctx.restore();
+          return;
+        }
+
+        if (!isPreview && elapsedSec >= dropStart && elapsedSec < dropStart + 0.11) {
+          const invert = Math.floor((elapsedSec - dropStart) * 35) % 2 === 0;
+          ctx.fillStyle = invert ? '#ffffff' : '#000000';
+          ctx.fillRect(-60, -60, w + 120, h + 120);
+          ctx.fillStyle = invert ? '#000000' : theme.primary;
+          ctx.font = `900 ${Math.floor(minDim * 0.42)}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(config.count), cx, cy - minDim * 0.04);
+          ctx.restore();
+          return;
+        }
+
+        const showTime = isPreview ? elapsedSec : Math.max(0, elapsedSec - dropStart);
+
+        if (fxMode === 'warp' || fxMode === 'overdrive') {
+          draw3DTunnel(ctx, w, h, cx, cy, t, world, theme, 1.15 + beatPulse * 0.8);
+        }
+        drawLaserDome(ctx, w, h, t, theme, 1.05 + beatPulse * 0.6);
+        drawEqualizerRing(ctx, cx, cy, minDim * 0.34, t, theme, beatPulse);
+        draw3DGyroRings(ctx, cx, cy, minDim * 0.36, t, theme, beatPulse);
+        if (theme.wings) {
+          drawPhoenixWings(ctx, cx, cy - minDim * 0.02, minDim * 0.96, t, theme, beatPulse);
+        }
+
+        if (Math.random() < 0.5 + beatPulse * 0.45) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.shadowColor = theme.primary;
+          ctx.shadowBlur = 16;
+          for (let b = 0; b < 2; b++) {
+            const a1 = Math.random() * Math.PI * 2;
+            const a2 = a1 + (Math.random() - 0.5) * 1.6;
+            drawLightningBolt(
+              ctx,
+              cx + Math.cos(a1) * minDim * 0.14,
+              cy + Math.sin(a1) * minDim * 0.14,
+              cx + Math.cos(a2) * minDim * 0.52,
+              cy + Math.sin(a2) * minDim * 0.52,
+              minDim * 0.09,
+              b === 0 ? '#ffffff' : theme.primary,
+              b === 0 ? 1.8 : 2.6
+            );
+          }
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        world.embers.forEach(p => {
+          p.x = (p.x + p.vx + 1) % 1;
+          p.y = (p.y + p.vy + 1) % 1;
+          const twinkle = 0.5 + 0.5 * Math.sin(t * 7 + p.twinkle);
+          ctx.fillStyle = theme.accent;
+          ctx.globalAlpha = p.alpha * twinkle;
+          ctx.beginPath();
+          ctx.arc(p.x * w, p.y * h, p.size * (minDim / 700), 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+
+        let slamScale = 1;
+        if (!isPreview && showTime < 0.42) {
+          const sp = showTime / 0.42;
+          slamScale = 2.6 - 1.6 * (1 - Math.pow(1 - sp, 3)) + Math.sin(sp * Math.PI) * 0.14;
+        } else {
+          slamScale = 1 + beatPulse * 0.07;
+        }
+
+        const orbitAngle = Math.sin(t * 1.45) * 0.22;
+        const perspScaleX = Math.cos(orbitAngle);
+        const perspSkewY = Math.sin(orbitAngle) * 0.08;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(slamScale * perspScaleX, slamScale);
+        ctx.transform(1, perspSkewY, 0, 1, 0, 0);
+
+        if (theme.crown) {
+          drawCrown(ctx, 0, -minDim * 0.34, minDim * 0.14, theme);
+        }
+
+        const brandText = (config.brandTag || '').trim();
+        if (brandText) {
+          ctx.save();
+          ctx.font = `800 ${Math.max(10, Math.floor(minDim * 0.036))}px Inter, "Noto Sans Thai", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = theme.accent;
+          ctx.shadowColor = theme.primary;
+          ctx.shadowBlur = 12;
+          ctx.fillText(brandText.toUpperCase(), 0, -minDim * (theme.crown ? 0.24 : 0.29));
+          ctx.restore();
+        }
+
+        const numStr = String(config.count);
+        const digitFactor = numStr.length <= 2 ? 0.36 : numStr.length === 3 ? 0.28 : 0.22;
+        const numSize = Math.floor(minDim * digitFactor);
+        ctx.font = `900 ${numSize}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const numY = -minDim * 0.04;
+
+        if (beatPulse > 0.35 || world.shakeEnergy > 0.3) {
+          const rgbOff = (beatPulse * 6 + world.shakeEnergy * 10) * (minDim / 700);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.65;
+          ctx.fillStyle = '#00f2ff';
+          ctx.fillText(numStr, -rgbOff, numY);
+          ctx.fillStyle = '#ff007f';
+          ctx.fillText(numStr, rgbOff, numY);
+          ctx.restore();
+        }
+
+        const depthLayers = Math.max(6, Math.floor(minDim * 0.02));
+        const shiftX = -Math.sin(orbitAngle) * 1.8;
+        for (let d = depthLayers; d >= 1; d--) {
+          ctx.fillStyle = d === depthLayers
+            ? '#020617'
+            : (theme.id === 'cyber' ? '#1d4ed8' : theme.id === 'phoenix' ? '#92400e' : '#701a75');
+          ctx.fillText(numStr, shiftX * d, numY + d * 1.4);
+        }
+
+        const sheenPos = ((t * 0.7) % 2) - 0.5;
+        const numGrad = ctx.createLinearGradient(-minDim * 0.3, numY - numSize * 0.5, minDim * 0.3, numY + numSize * 0.5);
+        if (theme.id === 'cyber') {
+          numGrad.addColorStop(0, '#ffffff');
+          numGrad.addColorStop(Math.max(0.05, Math.min(0.95, sheenPos)), '#ffffff');
+          numGrad.addColorStop(0.55, '#00f2ff');
+          numGrad.addColorStop(1, '#facc15');
+        } else if (theme.id === 'phoenix') {
+          numGrad.addColorStop(0, '#fef08a');
+          numGrad.addColorStop(Math.max(0.05, Math.min(0.95, sheenPos)), '#ffffff');
+          numGrad.addColorStop(0.65, '#f59e0b');
+          numGrad.addColorStop(1, '#b45309');
+        } else {
+          numGrad.addColorStop(0, '#fde047');
+          numGrad.addColorStop(Math.max(0.05, Math.min(0.95, sheenPos)), '#ffffff');
+          numGrad.addColorStop(0.65, '#f472b6');
+          numGrad.addColorStop(1, '#a855f7');
+        }
+
+        ctx.shadowColor = theme.glow;
+        ctx.shadowBlur = 32;
+        ctx.fillStyle = numGrad;
+        ctx.fillText(numStr, 0, numY);
+        ctx.lineWidth = Math.max(1.8, numSize * 0.028);
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeText(numStr, 0, numY);
+
+        const unitStr = (config.unit || 'DRINK').trim().toUpperCase();
+        const unitSize = Math.floor(minDim * 0.14);
+        ctx.font = `900 ${unitSize}px Inter, "Noto Sans Thai", sans-serif`;
+        const unitY = minDim * 0.19;
+
+        for (let d = Math.max(4, Math.floor(depthLayers * 0.65)); d >= 1; d--) {
+          ctx.fillStyle = '#020617';
+          ctx.fillText(unitStr, shiftX * d * 0.7, unitY + d * 1.3);
+        }
+        ctx.shadowColor = theme.primary;
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = numGrad;
+        ctx.fillText(unitStr, 0, unitY);
+        ctx.lineWidth = Math.max(1.4, unitSize * 0.032);
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeText(unitStr, 0, unitY);
+
+        world.glints.forEach(g => {
+          const a = Math.max(0, Math.sin(t * g.speed + g.phase));
+          if (a > 0.35) {
+            drawFourPointStar(ctx, g.ox * minDim, g.oy * minDim, minDim * 0.032 * a, '#ffffff', a);
+          }
+        });
+
+        const subStr = (config.subtitle || '').trim();
+        if (subStr) {
+          const subSize = Math.max(11, Math.floor(minDim * 0.052));
+          ctx.font = `800 ${subSize}px Inter, "Noto Sans Thai", sans-serif`;
+          const textW = ctx.measureText(subStr).width;
+          const padX = subSize * 0.85;
+          const padY = subSize * 0.34;
+          const pillY = minDim * 0.335;
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
+          ctx.strokeStyle = theme.primary;
+          ctx.lineWidth = 2;
+          ctx.shadowColor = theme.primary;
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.roundRect(-(textW / 2 + padX), pillY - (subSize / 2 + padY), textW + padX * 2, subSize + padY * 2, (subSize + padY * 2) / 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(subStr, 0, pillY + 1);
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const flareW = w * (0.7 + beatPulse * 0.24);
+        const flareGrad = ctx.createLinearGradient(-flareW / 2, 0, flareW / 2, 0);
+        flareGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        flareGrad.addColorStop(0.5, theme.primary);
+        flareGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = flareGrad;
+        ctx.globalAlpha = 0.5 + beatPulse * 0.4;
+        ctx.fillRect(-flareW / 2, numY - 2.5, flareW, 5);
+        ctx.restore();
+
+        ctx.restore(); // end hero typography
+
+        updateAndDraw3DExplosions(ctx, w, h, cx, cy, dt, world);
+
+        if (world.flashEnergy > 0.01) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = `rgba(255, 255, 255, ${world.flashEnergy * 0.45})`;
+          ctx.fillRect(-60, -60, w + 120, h + 120);
+          ctx.restore();
+        }
+
+        if (!isPreview && duration > 0 && elapsedSec > duration - 0.8) {
+          const fadeP = Math.min(1, (elapsedSec - (duration - 0.8)) / 0.8);
+          ctx.fillStyle = `rgba(0, 0, 0, ${fadeP})`;
+          ctx.fillRect(-60, -60, w + 120, h + 120);
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // MULTI-SCREEN MONITOR WALL + PREVIEW + STAGE + RECEIVER ENGINES
+      // =========================================================================
+      const previewWorld = createVfxWorld(0.6);
+      const miniScreens = {
+        1: { canvas: el.miniMonitor1, statusEl: el.monStatus1, active: false, config: null, startTs: 0, world: createVfxWorld(0.4) },
+        2: { canvas: el.miniMonitor2, statusEl: el.monStatus2, active: false, config: null, startTs: 0, world: createVfxWorld(0.4) },
+        3: { canvas: el.miniMonitor3, statusEl: el.monStatus3, active: false, config: null, startTs: 0, world: createVfxWorld(0.4) }
+      };
+
+      let stageWorld = createVfxWorld(1.2);
+      let receiverWorld = createVfxWorld(1.2);
+      let previewRafId = null;
+      let stageRafId = null;
+      let receiverRafId = null;
+      let stageStartTs = 0;
+      let receiverStartTs = 0;
+      let lastPreviewTs = 0;
+      let lastStageTs = 0;
+      let lastReceiverTs = 0;
+      let activeStageConfig = null;
+      let activeReceiverConfig = null;
+      let currentReceiverId = null;
+      let hudHideTimer = null;
+      let heartbeatInterval = null;
+
+      function resizeCanvasToDisplay(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.max(1, Math.floor(rect.width * dpr));
+        const targetH = Math.max(1, Math.floor(rect.height * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        return { w: canvas.width, h: canvas.height };
+      }
+
+      function renderMiniStandby(ctx, w, h, screenId) {
+        ctx.fillStyle = '#03060f';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = 'rgba(148,163,184,0.35)';
+        ctx.font = `800 ${Math.max(10, Math.floor(h * 0.18))}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`SCREEN ${screenId}`, w * 0.5, h * 0.5);
+      }
+
+      function startControllerLoop() {
+        if (previewRafId) cancelAnimationFrame(previewRafId);
+        const pCtx = el.previewCanvas.getContext('2d');
+        const t0 = performance.now();
+        lastPreviewTs = t0;
+
+        function frame(now) {
+          const dt = Math.min(0.05, (now - lastPreviewTs) / 1000);
+          lastPreviewTs = now;
+
+          if (currentReceiverId === null && !el.vfxStageOverlay.classList.contains('open')) {
+            const { w, h } = resizeCanvasToDisplay(el.previewCanvas);
+            renderVfxFrame(pCtx, w, h, (now - t0) / 1000, dt, state, previewWorld, true);
+
+            // Render 3 Mini Monitors
+            [1, 2, 3].forEach(id => {
+              const mon = miniScreens[id];
+              const mCtx = mon.canvas.getContext('2d');
+              const dim = resizeCanvasToDisplay(mon.canvas);
+              if (mon.active && mon.config) {
+                const elapsed = (now - mon.startTs) / 1000;
+                renderVfxFrame(mCtx, dim.w, dim.h, elapsed, dt, mon.config, mon.world, false);
+                if (mon.config.duration > 0 && elapsed >= mon.config.duration) {
+                  mon.active = false;
+                  mon.statusEl.textContent = 'STANDBY';
+                  mon.statusEl.className = 'text-slate-500';
+                }
+              } else {
+                renderMiniStandby(mCtx, dim.w, dim.h, id);
+              }
+            });
+          }
+          previewRafId = requestAnimationFrame(frame);
+        }
+        previewRafId = requestAnimationFrame(frame);
+      }
+
+      function showHudTemporarily() {
+        el.stageHud.classList.remove('idle-hidden');
+        clearTimeout(hudHideTimer);
+        hudHideTimer = setTimeout(() => {
+          if (el.vfxStageOverlay.classList.contains('open')) {
+            el.stageHud.classList.add('idle-hidden');
+          }
+        }, 2500);
+      }
+
+      function triggerLiveBoom(clientX, clientY) {
+        if (el.vfxStageOverlay.classList.contains('open') && activeStageConfig) {
+          const resolved = resolveTheme(activeStageConfig.count, activeStageConfig.theme);
+          const rect = el.vfxCanvas.getBoundingClientRect();
+          let ox = 0, oy = 0;
+          if (typeof clientX === 'number' && typeof clientY === 'number') {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            ox = (clientX - rect.left - rect.width / 2) * dpr;
+            oy = (clientY - rect.top - rect.height / 2) * dpr;
+          }
+          spawn3DExplosion(stageWorld, ox, oy, 0, resolved, activeStageConfig.fxMode || 'overdrive', 1.25);
+          playManualExplosionSfx();
+          broadcastCommand({ type: 'TRIGGER_BOOM', targets: activeStageConfig.targets || [1, 2, 3] });
+        }
+      }
+
+      function launchStage(customConfig) {
+        const targets = customConfig && customConfig.targets
+          ? customConfig.targets
+          : (state.selectedScreens.length ? [...state.selectedScreens] : [1]);
+
+        const cfg = customConfig ? { ...customConfig, targets } : {
+          count: clampCount(el.inputDrinkCount.value),
+          unit: (el.inputUnitLabel.value || 'DRINK').trim() || 'DRINK',
+          subtitle: el.inputSubtitle.value.trim(),
+          brandTag: el.inputBrandTag.value.trim(),
+          theme: state.theme,
+          fxMode: state.fxMode,
+          voice: state.voice,
+          volume: state.volume,
+          duration: state.duration,
+          targets
+        };
+
+        activeStageConfig = cfg;
+        const resolved = resolveTheme(cfg.count, cfg.theme);
+
+        // Broadcast to separate Display Screens (#/screen/1, 2, 3)!
+        broadcastCommand({ type: 'LAUNCH_ALERT', config: cfg, targets });
+
+        // Update 3-Screen Mini Monitors in Controller
+        const now = performance.now();
+        targets.forEach(id => {
+          const mon = miniScreens[id];
+          if (mon) {
+            mon.active = true;
+            mon.config = cfg;
+            mon.startTs = now;
+            mon.world = createVfxWorld(0.45);
+            mon.statusEl.textContent = `LIVE • ${cfg.count}`;
+            mon.statusEl.className = 'text-emerald-400 animate-pulse';
+          }
+        });
+
+        addHistoryItem(cfg, resolved);
+
+        // Show fullscreen overlay on controller if enabled
+        if (state.showOnController) {
+          stageWorld = createVfxWorld(1.25);
+          el.stageTargetBadge.textContent = `กำลังยิงขึ้น: จอ ${targets.join(', ')}`;
+          el.vfxStageOverlay.classList.add('open');
+          el.stageProgressWrap.style.display = cfg.duration > 0 ? 'block' : 'none';
+          el.stageProgressBar.style.width = '0%';
+          showHudTemporarily();
+
+          playClubSfxSequence(resolved.id, cfg.duration, cfg.count, cfg.unit, cfg.subtitle, cfg.voice, cfg.volume);
+
+          if (stageRafId) cancelAnimationFrame(stageRafId);
+          const sCtx = el.vfxCanvas.getContext('2d');
+          stageStartTs = performance.now();
+          lastStageTs = stageStartTs;
+
+          function stageFrame(ts) {
+            if (!el.vfxStageOverlay.classList.contains('open')) return;
+            const dt = Math.min(0.05, (ts - lastStageTs) / 1000);
+            lastStageTs = ts;
+            const elapsed = (ts - stageStartTs) / 1000;
+            const { w, h } = resizeCanvasToDisplay(el.vfxCanvas);
+            renderVfxFrame(sCtx, w, h, elapsed, dt, cfg, stageWorld, false);
+
+            if (cfg.duration > 0) {
+              const pct = Math.min(100, (elapsed / cfg.duration) * 100);
+              el.stageProgressBar.style.width = `${pct}%`;
+              if (elapsed >= cfg.duration) {
+                closeStage();
+                return;
+              }
+            }
+            stageRafId = requestAnimationFrame(stageFrame);
+          }
+          stageRafId = requestAnimationFrame(stageFrame);
+        } else {
+          showToast(`ส่งเอฟเฟกต์ ${cfg.count} ${cfg.unit} ไปยัง จอ ${targets.join(', ')} เรียบร้อย!`);
+        }
+      }
+
+      function closeStage() {
+        if (stageRafId) {
+          cancelAnimationFrame(stageRafId);
+          stageRafId = null;
+        }
+        stopAllAudio();
+        el.vfxStageOverlay.classList.remove('open');
+      }
+
+      // =========================================================================
+      // DEDICATED LED RECEIVER ENGINE (#/screen/1, 2, 3) — PURE BLACK STANDBY
+      // =========================================================================
+      let receiverPollTimer = null;
+
+      function clearReceiverToPureBlack() {
+        const rCtx = el.receiverCanvas.getContext('2d');
+        const { w, h } = resizeCanvasToDisplay(el.receiverCanvas);
+        rCtx.fillStyle = '#000000';
+        rCtx.fillRect(0, 0, w, h);
+      }
+
+      function startReceiverShow(cfg) {
+        if (!cfg) return;
+        activeReceiverConfig = cfg;
+        const resolved = resolveTheme(cfg.count, cfg.theme);
+        receiverWorld = createVfxWorld(1.25);
+
+        playClubSfxSequence(resolved.id, cfg.duration, cfg.count, cfg.unit, cfg.subtitle, cfg.voice, cfg.volume);
+
+        if (receiverRafId) cancelAnimationFrame(receiverRafId);
+        const rCtx = el.receiverCanvas.getContext('2d');
+        receiverStartTs = performance.now();
+        lastReceiverTs = receiverStartTs;
+
+        function recFrame(ts) {
+          if (currentReceiverId === null || !activeReceiverConfig) return;
+          const dt = Math.min(0.05, (ts - lastReceiverTs) / 1000);
+          lastReceiverTs = ts;
+          const elapsed = (ts - receiverStartTs) / 1000;
+          const { w, h } = resizeCanvasToDisplay(el.receiverCanvas);
+          renderVfxFrame(rCtx, w, h, elapsed, dt, cfg, receiverWorld, false);
+
+          if (cfg.duration > 0 && elapsed >= cfg.duration) {
+            stopReceiverShow();
+            return;
+          }
+          receiverRafId = requestAnimationFrame(recFrame);
+        }
+        receiverRafId = requestAnimationFrame(recFrame);
+      }
+
+      function stopReceiverShow() {
+        if (receiverRafId) {
+          cancelAnimationFrame(receiverRafId);
+          receiverRafId = null;
+        }
+        activeReceiverConfig = null;
+        stopAllAudio();
+        clearReceiverToPureBlack();
+      }
+
+      function applyRouteView() {
+        const screenId = parseCurrentScreenRoute();
+        currentReceiverId = screenId;
+        clearInterval(heartbeatInterval);
+        clearInterval(receiverPollTimer);
+
+        if (screenId !== null) {
+          // Pure Solid Black Receiver Display Mode
+          closeStage();
+          document.body.style.background = '#000000';
+          el.controllerView.style.display = 'none';
+          el.receiverView.classList.add('active');
+          stopReceiverShow();
+
+          // Heartbeat so Controller sees this screen as ONLINE
+          const ping = () => broadcastCommand({ type: 'SCREEN_HEARTBEAT', screenId });
+          ping();
+          heartbeatInterval = setInterval(ping, 2000);
+
+          // Reliable 150ms localStorage poller (guarantees zero missed triggers)
+          receiverPollTimer = setInterval(() => {
+            try {
+              const raw = localStorage.getItem(STORAGE_SYNC_KEY);
+              if (!raw) return;
+              const parsed = JSON.parse(raw);
+              if (parsed && parsed._ts >= bootTimestamp) {
+                handleSyncMessage(parsed);
+              }
+            } catch (e) {}
+          }, 150);
+        } else {
+          // Controller Mode
+          stopReceiverShow();
+          document.body.style.background = '';
+          el.receiverView.classList.remove('active');
+          el.controllerView.style.display = 'block';
+          renderScreenLinksPanel();
+        }
+      }
+
+      // Handle Incoming Cross-Tab Sync Messages (with strict nonce deduplication)
+      function handleSyncMessage(msg) {
+        if (!msg || !msg.type) return;
+
+        if (msg.type === 'SCREEN_HEARTBEAT' && msg.screenId) {
+          state.onlineScreens[Number(msg.screenId)] = Date.now();
+          if (currentReceiverId === null) renderScreenLinksPanel();
+          return;
+        }
+
+        if (msg._nonce && msg._nonce === lastProcessedCmdNonce) return;
+        lastProcessedCmdNonce = msg._nonce || null;
+
+        if (currentReceiverId !== null) {
+          const targets = Array.isArray(msg.targets) ? msg.targets.map(Number) : [];
+          const myId = Number(currentReceiverId);
+          if (msg.type === 'LAUNCH_ALERT' && targets.includes(myId)) {
+            startReceiverShow(msg.config);
+          } else if (msg.type === 'TRIGGER_BOOM' && targets.includes(myId)) {
+            if (activeReceiverConfig) {
+              const resolved = resolveTheme(activeReceiverConfig.count, activeReceiverConfig.theme);
+              spawn3DExplosion(receiverWorld, 0, 0, 0, resolved, activeReceiverConfig.fxMode || 'overdrive', 1.25);
+              playManualExplosionSfx(activeReceiverConfig.volume);
+            }
+          } else if (msg.type === 'STOP_ALERT') {
+            if (!msg.targets || targets.includes(myId)) {
+              stopReceiverShow();
+            }
+          }
+        }
+      }
+
+      if (syncChannel) {
+        syncChannel.onmessage = (e) => handleSyncMessage(e.data);
+      }
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_SYNC_KEY && e.newValue) {
+          try { handleSyncMessage(JSON.parse(e.newValue)); } catch (err) {}
+        }
+      });
+
+      // =========================================================================
+      // SCREEN LINKS PANEL (จอ 1, 2, 3)
+      // =========================================================================
+      function renderScreenLinksPanel() {
+        const now = Date.now();
+        const colors = { 1: 'text-cyan-300', 2: 'text-amber-300', 3: 'text-fuchsia-300' };
+        el.screenLinksList.innerHTML = '';
+
+        [1, 2, 3].forEach(id => {
+          let hbTs = state.onlineScreens[id] || 0;
+          try {
+            const storedHb = parseInt(localStorage.getItem(STORAGE_HB_PREFIX + id) || '0', 10);
+            if (storedHb > hbTs) hbTs = storedHb;
+          } catch (e) {}
+          const isOnline = (now - hbTs) < 6500;
+          const url = getScreenUrl(id);
+          const row = document.createElement('div');
+          row.className = 'p-2.5 rounded-2xl bg-slate-900/85 border border-slate-800 flex flex-col gap-2';
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}"></span>
+                <span class="text-xs sm:text-sm font-black ${colors[id]}">จอ ${id} (LED SCREEN ${id})</span>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isOnline ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+                ${isOnline ? 'เชื่อมต่อแล้ว' : 'รอเปิดหน้าจอ'}
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="text" readonly value="${url}" aria-label="ลิงก์จอ ${id}" class="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 focus:outline-none" />
+              <button type="button" data-copy-screen="${id}" class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 shrink-0 transition">คัดลอก</button>
+              <button type="button" data-open-screen="${id}" class="h-8 px-2.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-[11px] font-bold text-cyan-200 shrink-0 transition">เปิดจอแยก</button>
+              <button type="button" data-switch-screen="${id}" class="h-8 px-2.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 text-[11px] font-bold text-indigo-200 shrink-0 transition" title="สลับหน้าต่างนี้ไปเป็นจอ ${id}">สลับจอ</button>
+            </div>
+          `;
+          el.screenLinksList.appendChild(row);
+        });
+      }
+
+      el.screenLinksList.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('[data-copy-screen]');
+        if (copyBtn) {
+          const id = parseInt(copyBtn.dataset.copyScreen, 10);
+          copyTextToClipboard(getScreenUrl(id));
+          return;
+        }
+        const openBtn = e.target.closest('[data-open-screen]');
+        if (openBtn) {
+          const id = parseInt(openBtn.dataset.openScreen, 10);
+          const win = window.open(getScreenUrl(id), `vip_drink_screen_${id}`);
+          if (!win) {
+            showToast(`ป๊อปอัปถูกบล็อก — กดปุ่ม "สลับจอ" หรือคัดลอกลิงก์ไปเปิดแท็บใหม่ได้เลย`);
+          } else {
+            showToast(`เปิดหน้าต่างแยกสำหรับ จอ ${id} แล้ว`);
+          }
+          return;
+        }
+        const switchBtn = e.target.closest('[data-switch-screen]');
+        if (switchBtn) {
+          const id = parseInt(switchBtn.dataset.switchScreen, 10);
+          window.location.hash = `#/screen/${id}`;
+          applyRouteView();
+        }
+      });
+
+      // Refresh online indicator badges every 3s
+      setInterval(() => {
+        if (currentReceiverId === null) renderScreenLinksPanel();
+      }, 3000);
+
+      // =========================================================================
+      // HISTORY MANAGEMENT
+      // =========================================================================
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem('vip_drink_vj_history_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) state.history = parsed.slice(0, 15);
+          }
+        } catch (e) {}
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem('vip_drink_vj_history_v1', JSON.stringify(state.history.slice(0, 15)));
+        } catch (e) {}
+      }
+
+      function addHistoryItem(cfg, resolvedTheme) {
+        const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        state.history.unshift({
+          id: Date.now() + Math.random(),
+          count: cfg.count,
+          unit: cfg.unit,
+          subtitle: cfg.subtitle,
+          brandTag: cfg.brandTag,
+          theme: cfg.theme,
+          fxMode: cfg.fxMode || 'overdrive',
+          duration: cfg.duration,
+          targets: cfg.targets || [1],
+          tierBadge: resolvedTheme.badge,
+          tierColor: resolvedTheme.primary,
+          time: nowStr
+        });
+        if (state.history.length > 15) state.history.pop();
+        saveHistory();
+        renderHistory();
+      }
+
+      function renderHistory() {
+        el.historyList.innerHTML = '';
+        if (state.history.length === 0) {
+          el.historyList.innerHTML = `
+            <div class="text-center py-5 text-xs text-slate-500 border border-dashed border-slate-800 rounded-2xl">
+              ยังไม่มีประวัติการยิงขึ้นจอ — เลือกจอและกรอกตัวเลขแล้วกดยืนยันได้เลย
+            </div>
+          `;
+          return;
+        }
+
+        state.history.forEach(item => {
+          const targetsStr = (item.targets || [1]).join(',');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left px-3 py-2 rounded-2xl bg-slate-900/85 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 flex items-center justify-between gap-2 transition group';
+          btn.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.tierColor}; box-shadow:0 0 10px ${item.tierColor}"></span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-extrabold text-white truncate">${item.count} ${escapeHtml(item.unit)} <span class="text-emerald-300 font-bold">[จอ ${escapeHtml(targetsStr)}]</span> ${item.subtitle ? `<span class="text-cyan-300 font-semibold">• ${escapeHtml(item.subtitle)}</span>` : ''}</div>
+                <div class="text-[10px] text-slate-400">${item.time} • ${escapeHtml(item.tierBadge)}</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-cyan-400 opacity-75 group-hover:opacity-100 shrink-0">เล่นซ้ำ ▶</span>
+          `;
+          btn.addEventListener('click', () => {
+            launchStage({
+              count: item.count,
+              unit: item.unit,
+              subtitle: item.subtitle,
+              brandTag: item.brandTag,
+              theme: item.theme,
+              fxMode: item.fxMode || state.fxMode,
+              voice: state.voice,
+              volume: state.volume,
+              duration: state.duration,
+              targets: item.targets || state.selectedScreens
+            });
+          });
+          el.historyList.appendChild(btn);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      // =========================================================================
+      // UI SYNC & EVENT LISTENERS
+      // =========================================================================
+      function clampCount(val) {
+        const n = parseInt(val, 10);
+        if (isNaN(n) || n < 1) return 1;
+        if (n > 9999) return 9999;
+        return n;
+      }
+
+      function syncUi() {
+        const resolved = resolveTheme(state.count, state.theme);
+        el.badgeActiveTier.textContent = resolved.badge;
+        el.badgeActiveTier.className = `text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${resolved.badgeClass}`;
+
+        const unitText = (state.unit || 'DRINK').trim().toUpperCase();
+        const screenText = state.selectedScreens.length === 3
+          ? 'ทุกจอ (1-3)'
+          : `จอ ${state.selectedScreens.join(', ')}`;
+        el.labelLaunchBtn.textContent = `ยืนยัน ยิง ${state.count} ${unitText} ขึ้น ${screenText}!`;
+
+        el.btnLaunchAlert.classList.remove('neon-launch-btn', 'gold-launch-btn', 'supernova-launch-btn');
+        el.btnLaunchAlert.classList.add(resolved.btnClass);
+
+        el.presetGrid.querySelectorAll('.preset-chip').forEach(btn => {
+          btn.classList.toggle('active', parseInt(btn.dataset.preset, 10) === state.count);
+        });
+
+        el.themeSelector.querySelectorAll('.theme-card').forEach(card => {
+          card.classList.toggle('active', card.dataset.theme === state.theme);
+        });
+
+        el.fxModeSelector.querySelectorAll('.fx-chip').forEach(chip => {
+          chip.classList.toggle('active', chip.dataset.fx === state.fxMode);
+        });
+
+        el.targetScreenGrid.querySelectorAll('[data-screen-target]').forEach(btn => {
+          const id = parseInt(btn.dataset.screenTarget, 10);
+          const isSelected = state.selectedScreens.includes(id);
+          btn.classList.toggle('active', isSelected);
+          const dot = btn.querySelector('span.rounded-full');
+          if (dot) {
+            dot.className = `w-2 h-2 rounded-full ${isSelected ? 'bg-emerald-400' : 'bg-slate-500'}`;
+          }
+        });
+      }
+
+      function toggleFullscreenMode() {
+        try {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {
+              showToast('เบราว์เซอร์จำกัดโหมดเต็มจออัตโนมัติ (สามารถกด F11 ได้)');
+            });
+          } else {
+            document.exitFullscreen().catch(() => {});
+          }
+        } catch (e) {
+          showToast('ไม่สามารถสลับเต็มจอได้ในโหมดพรีวิวนี้');
+        }
+      }
+
+      // Target screen toggles
+      el.targetScreenGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-screen-target]');
+        if (!btn) return;
+        const id = parseInt(btn.dataset.screenTarget, 10);
+        if (state.selectedScreens.includes(id)) {
+          if (state.selectedScreens.length > 1) {
+            state.selectedScreens = state.selectedScreens.filter(s => s !== id);
+          } else {
+            showToast('ต้องเลือกอย่างน้อย 1 จอ');
+          }
+        } else {
+          state.selectedScreens.push(id);
+          state.selectedScreens.sort((a, b) => a - b);
+        }
+        syncUi();
+      });
+
+      el.btnSelectAllScreens.addEventListener('click', () => {
+        state.selectedScreens = [1, 2, 3];
+        syncUi();
+        showToast('เลือกยิงพร้อมกันทั้ง 3 จอ (จอ 1, 2, 3)');
+      });
+
+      el.chkShowOnController.addEventListener('change', () => {
+        state.showOnController = el.chkShowOnController.checked;
+      });
+
+      el.btnStopAllScreens.addEventListener('click', () => {
+        broadcastCommand({ type: 'STOP_ALERT', targets: [1, 2, 3] });
+        [1, 2, 3].forEach(id => {
+          miniScreens[id].active = false;
+          miniScreens[id].statusEl.textContent = 'STANDBY';
+          miniScreens[id].statusEl.className = 'text-slate-500';
+        });
+        closeStage();
+        showToast('ส่งคำสั่งหยุดแสดงผลไปยังทุกจอแล้ว');
+      });
+
+      el.btnRemoteBoom.addEventListener('click', () => {
+        const targets = state.selectedScreens.length ? state.selectedScreens : [1, 2, 3];
+        broadcastCommand({ type: 'TRIGGER_BOOM', targets });
+        const resolved = resolveTheme(state.count, state.theme);
+        targets.forEach(id => {
+          if (miniScreens[id].active) {
+            spawn3DExplosion(miniScreens[id].world, 0, 0, 0, resolved, state.fxMode, 0.9);
+          }
+        });
+        spawn3DExplosion(previewWorld, 0, 0, 0, resolved, state.fxMode, 0.9);
+        playManualExplosionSfx();
+        showToast(`ยิงระเบิดพลุซ้ำไปยัง จอ ${targets.join(', ')}!`);
+      });
+
+      // Silent audio unlock on tap/click + double-click fullscreen on pure black receiver screen
+      el.receiverView.addEventListener('click', () => {
+        getAudioContext();
+      });
+      el.receiverView.addEventListener('dblclick', () => {
+        getAudioContext();
+        toggleFullscreenMode();
+      });
+
+      // Controller inputs
+      el.inputDrinkCount.addEventListener('input', () => {
+        if (el.inputDrinkCount.value === '') return;
+        state.count = clampCount(el.inputDrinkCount.value);
+        syncUi();
+      });
+
+      el.inputDrinkCount.addEventListener('blur', () => {
+        state.count = clampCount(el.inputDrinkCount.value);
+        el.inputDrinkCount.value = state.count;
+        syncUi();
+      });
+
+      el.inputUnitLabel.addEventListener('input', () => {
+        state.unit = el.inputUnitLabel.value || 'DRINK';
+        syncUi();
+      });
+
+      el.inputSubtitle.addEventListener('input', () => { state.subtitle = el.inputSubtitle.value; });
+      el.inputBrandTag.addEventListener('input', () => { state.brandTag = el.inputBrandTag.value; });
+
+      el.btnMinus.addEventListener('click', () => {
+        state.count = clampCount(state.count - 1);
+        el.inputDrinkCount.value = state.count;
+        syncUi();
+      });
+
+      el.btnPlus.addEventListener('click', () => {
+        state.count = clampCount(state.count + 1);
+        el.inputDrinkCount.value = state.count;
+        syncUi();
+      });
+
+      el.chkInstantPreset.addEventListener('change', () => { state.instantPreset = el.chkInstantPreset.checked; });
+
+      el.presetGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-preset]');
+        if (!btn) return;
+        state.count = clampCount(btn.dataset.preset);
+        el.inputDrinkCount.value = state.count;
+        syncUi();
+        if (state.instantPreset) launchStage();
+      });
+
+      el.themeSelector.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-theme]');
+        if (!card) return;
+        state.theme = card.dataset.theme;
+        syncUi();
+        const resolved = resolveTheme(state.count, state.theme);
+        spawn3DExplosion(previewWorld, 0, 0, 0, resolved, state.fxMode, 0.6);
+      });
+
+      el.fxModeSelector.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-fx]');
+        if (!chip) return;
+        state.fxMode = chip.dataset.fx;
+        syncUi();
+        const resolved = resolveTheme(state.count, state.theme);
+        spawn3DExplosion(previewWorld, 0, 0, 0, resolved, state.fxMode, 0.7);
+      });
+
+      el.selectVoice.addEventListener('change', () => { state.voice = el.selectVoice.value; });
+      el.selectDuration.addEventListener('change', () => { state.duration = parseInt(el.selectDuration.value, 10) || 0; });
+
+      el.rangeVolume.addEventListener('input', () => {
+        const pct = parseInt(el.rangeVolume.value, 10);
+        state.volume = pct / 100;
+        el.valVolume.textContent = `${pct}%`;
+      });
+
+      el.btnMasterMute.addEventListener('click', () => {
+        state.muted = !state.muted;
+        if (state.muted) {
+          stopAllAudio();
+          el.labelMasterMute.textContent = 'ปิดเสียง';
+          el.iconMasterMute.setAttribute('data-lucide', 'volume-x');
+          el.iconMasterMute.classList.replace('text-cyan-400', 'text-rose-400');
+        } else {
+          el.labelMasterMute.textContent = 'เสียงเปิด';
+          el.iconMasterMute.setAttribute('data-lucide', 'volume-2');
+          el.iconMasterMute.classList.replace('text-rose-400', 'text-cyan-400');
+        }
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      el.btnToggleFullscreen.addEventListener('click', toggleFullscreenMode);
+      el.btnStageFullscreen.addEventListener('click', toggleFullscreenMode);
+      el.btnLaunchAlert.addEventListener('click', () => launchStage());
+      el.btnPreviewPlayOverlay.addEventListener('click', () => launchStage());
+
+      el.btnTestSfx.addEventListener('click', () => {
+        if (state.muted) {
+          showToast('กรุณาเปิดเสียงที่มุมขวาบนก่อนทดสอบ');
+          return;
+        }
+        const resolved = resolveTheme(state.count, state.theme);
+        playClubSfxSequence(resolved.id, 3, state.count, state.unit, state.subtitle);
+        spawn3DExplosion(previewWorld, 0, 0, 0, resolved, state.fxMode, 0.85);
+        showToast(`กำลังทดสอบเสียงและเอฟเฟกต์ระเบิด ${resolved.badge}`);
+      });
+
+      el.btnStageBoom.addEventListener('click', (e) => { e.stopPropagation(); triggerLiveBoom(); });
+      el.btnStageReplay.addEventListener('click', (e) => { e.stopPropagation(); if (activeStageConfig) launchStage(activeStageConfig); });
+      el.btnStageClose.addEventListener('click', (e) => { e.stopPropagation(); closeStage(); });
+      el.vfxCanvas.addEventListener('click', (e) => triggerLiveBoom(e.clientX, e.clientY));
+
+      el.btnClearHistory.addEventListener('click', () => {
+        state.history = [];
+        saveHistory();
+        renderHistory();
+        showToast('ล้างประวัติเรียบร้อยแล้ว');
+      });
+
+      el.vfxStageOverlay.addEventListener('mousemove', showHudTemporarily);
+      el.vfxStageOverlay.addEventListener('touchstart', showHudTemporarily, { passive: true });
+
+      window.addEventListener('hashchange', applyRouteView);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && el.vfxStageOverlay.classList.contains('open')) {
+          closeStage();
+        } else if (e.code === 'Space' && el.vfxStageOverlay.classList.contains('open')) {
+          e.preventDefault();
+          triggerLiveBoom();
+        } else if (e.key === 'Enter' && currentReceiverId === null && !el.vfxStageOverlay.classList.contains('open')) {
+          if (document.activeElement && ['INPUT', 'BODY'].includes(document.activeElement.tagName)) {
+            e.preventDefault();
+            state.count = clampCount(el.inputDrinkCount.value);
+            el.inputDrinkCount.value = state.count;
+            syncUi();
+            launchStage();
+          }
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        resizeCanvasToDisplay(el.previewCanvas);
+        if (el.vfxStageOverlay.classList.contains('open')) resizeCanvasToDisplay(el.vfxCanvas);
+        if (currentReceiverId !== null) { if (!activeReceiverConfig) clearReceiverToPureBlack(); else resizeCanvasToDisplay(el.receiverCanvas); }
+      });
+
+      // =========================================================================
+      // INIT
+      // =========================================================================
+      loadHistory();
+      syncUi();
+      renderHistory();
+      renderScreenLinksPanel();
+      if (window.lucide) window.lucide.createIcons();
+      applyRouteView();
+      startControllerLoop();
+      setTimeout(() => {
+        if (currentReceiverId === null) {
+          const resolved = resolveTheme(state.count, state.theme);
+          spawn3DExplosion(previewWorld, 0, 0, 0, resolved, state.fxMode, 0.55);
+        }
+      }, 350);
+    })();
+  </script>
+</body>
+</html>
